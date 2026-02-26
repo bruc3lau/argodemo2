@@ -1,0 +1,35 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Workflow
+metadata:
+  generateName: python-node-demo-
+spec:
+  entrypoint: main
+  templates:
+  - name: main
+    steps:
+    - - name: run-python-node
+        template: python-processor
+        arguments:
+          parameters:
+          - name: text-to-process
+            value: "hello argo world from python"
+
+  - name: python-processor
+    inputs:
+      parameters:
+      - name: text-to-process
+    container:
+      # Change this to your actual registry if pushing the image
+      # e.g., myregistry/argo-python-node:latest
+      # If using kind/minikube, you can load the local image into the cluster
+      image: argo-python-node:latest
+      imagePullPolicy: IfNotPresent
+      # Using the entrypoint defined in Dockerfile, we just need to pass args
+      # Adding command explicitly because Argo emissary executor cannot inspect local images
+      command: ["python", "/app/argo_node.py"]
+      args: ["--input-text", "{{inputs.parameters.text-to-process}}", "--output-path", "/tmp/results.json"]
+    outputs:
+      parameters:
+      - name: processor-result
+        valueFrom:
+          path: /tmp/results.json
